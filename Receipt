@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Receipt Generator</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<!-- ✅ Firebase v8 (HOSTINGER SAFE) -->
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+
+<style>
+body{font-family:sans-serif;background:#eef2f1;padding:20px}
+.container{max-width:600px;margin:auto;background:#fff;padding:25px;border-radius:12px}
+textarea{width:100%;height:120px;margin-bottom:15px;padding:10px}
+button{width:100%;padding:14px;background:#0b6b5e;color:#fff;border:none;border-radius:8px}
+.preview{margin-top:20px;padding:20px;border:1px dashed #ccc;background:#fafafa}
+.header{display:flex;align-items:center;gap:10px}
+.header img{height:50px}
+.qr img{height:120px;margin-top:10px}
+</style>
+
+</head>
+<body>
+
+<div class="container">
+<h2>Receipt Generator</h2>
+
+<textarea id="input" placeholder="Name: Rahul
+Amount: 5000
+Kits: 10"></textarea>
+
+<button onclick="generate()">Generate Receipt</button>
+
+<div class="preview" id="preview"></div>
+</div>
+
+<script>
+
+// 🔥 FIREBASE CONFIG (your same)
+const firebaseConfig = {
+  apiKey: "AIzaSyAt-lT0xyRKWKNGfUaM_DULIB_RPFzSO34",
+  authDomain: "sft-donation.firebaseapp.com",
+  projectId: "sft-donation",
+  storageBucket: "sft-donation.firebasestorage.app",
+  messagingSenderId: "325888015935",
+  appId: "1:325888015935:web:d86c54250bf93cb27fc28a",
+  measurementId: "G-LSST03HB57"
+};
+
+// ✅ Initialize
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+// 👉 CHANGE THESE
+const LOGO_URL = "https://your-logo-link.png";
+const QR_URL = "https://your-qr-link.png";
+
+function extract(text, label){
+  let regex = new RegExp(label+"\\s*:?\\s*(.*)", "i");
+  let match = text.match(regex);
+  return match ? match[1].trim() : "";
+}
+
+function generate(){
+
+let text = document.getElementById("input").value;
+
+let name = extract(text, "Name") || "Donor";
+let amount = extract(text, "Amount") || "0";
+let kits = extract(text, "Kits") || "N/A";
+
+let date = new Date().toLocaleDateString();
+
+// Preview
+document.getElementById("preview").innerHTML = `
+<div class="header">
+  <img src="${LOGO_URL}">
+  <h3 style="color:#0b6b5e;margin:0">STARZ FOUNDATION TRUST</h3>
+</div>
+<hr>
+<p><b>Name:</b> ${name}</p>
+<p><b>Amount:</b> ₹${amount}</p>
+<p><b>Kits:</b> ${kits}</p>
+<p><b>Date:</b> ${date}</p>
+
+<div class="qr">
+  <p><b>Scan to Donate:</b></p>
+  <img src="${QR_URL}">
+</div>
+
+<p style="color:#0b6b5e"><b>Thank you ❤️</b></p>
+`;
+
+// 🔥 Save to Firebase
+db.collection("donations").add({
+  name: name,
+  amount: amount,
+  kits: kits,
+  date: new Date()
+});
+
+// PDF
+const { jsPDF } = window.jspdf;
+const doc = new jsPDF();
+
+let logo = new Image();
+let qr = new Image();
+
+logo.src = LOGO_URL;
+qr.src = QR_URL;
+
+logo.onload = function(){
+
+  doc.addImage(logo, 'PNG', 15, 10, 25, 25);
+
+  doc.setFontSize(16);
+  doc.setTextColor(11,107,94);
+  doc.text("STARZ FOUNDATION TRUST", 45, 20);
+
+  doc.setFontSize(12);
+  doc.setTextColor(0,0,0);
+  doc.text(`Name: ${name}`, 20, 50);
+  doc.text(`Amount: ₹${amount}`, 20, 60);
+  doc.text(`Kits: ${kits}`, 20, 70);
+  doc.text(`Date: ${date}`, 20, 80);
+
+  qr.onload = function(){
+    doc.addImage(qr, 'PNG', 140, 50, 40, 40);
+    doc.text("Thank you ❤️", 20, 110);
+    doc.save(`Receipt-${name}.pdf`);
+  }
+}
+
+}
+
+</script>
+
+</body>
+</html>
